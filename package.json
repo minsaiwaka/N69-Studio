@@ -1,0 +1,15 @@
+{
+  "name": "n69-studio",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test tests/studio.test.cjs",
+    "vendor": "node tools/vendor.cjs"
+  },
+  "devDependencies": {
+    "@noble/hashes": "1.8.0",
+    "esbuild": "0.25.12",
+    "prettier": "3.6.2",
+    "sjcl": "1.0.8"
+  }
+}

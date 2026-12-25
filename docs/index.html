@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f6f4" />
+    <meta
+      name="description"
+      content="Build your own Redmi Smart Band 3 watch face from photos or video and upload it directly over Bluetooth."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data: blob:; connect-src https://raw.githubusercontent.com/bernardmotoni/n69face-editor/; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>N69 Studio · Watch face editor</title>
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" width="34" height="34" alt="" />N69 Studio
+      </div>
+      <div class="model">Redmi Smart Band 3</div>
+      <div class="spacer"></div>
+      <div class="history">
+        <button
+          id="undo"
+          data-i="undo"
+          aria-label="Undo"
+          title="Undo (Ctrl+Z)"
+          disabled
+        ></button>
+        <button
+          id="redo"
+          data-i="redo"
+          aria-label="Redo"
+          title="Redo (Ctrl+Shift+Z)"
+          disabled
+        ></button>
+      </div>
+      <button
+        id="open"
+        data-i="folder"
+        aria-label="Open project"
+        title="Open project"
+      >
+        <span>Open</span>
+      </button>
+      <button
+        id="save"
+        data-i="save"
+        class="border"
+        aria-label="Save project"
+        title="Save project (Ctrl+S)"
+      >
+        <span>Save project</span>
+      </button>
+      <button
+        id="export"
+        title="Export file"
+        aria-label="Export file"
+        data-i="download"
+      >
+        <span>Export</span>
+      </button>
+      <button id="send" class="main" data-i="bluetooth">
+        Upload <span>to band</span>
+      </button>
+    </header>
+    <main>
+      <aside class="library panel">
+        <div class="heading">
+          <h1>Artwork</h1>
+          <button
+            id="help"
+            data-i="help"
+            title="Help and shortcuts"
+            aria-label="Help and shortcuts"
+          ></button>
+        </div>
+        <button id="upload">
+          <i data-i="upload"></i>Add photo or video<small
+            >PNG, JPG, WebP, GIF, MP4 or WebM</small
+          >
+        </button>
+        <input
+          type="file"
+          id="images"
+          accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+          multiple
+          hidden
+        />
+        <input
+          type="file"
+          id="project"
+          accept=".json,.n69,application/json"
+          hidden
+        />
+        <div id="current" hidden>
+          <canvas width="172" height="205" id="thumb"></canvas>
+          <div><b id="assetName"></b><small id="assetSize"></small></div>
+          <button
+            data-i="swap"
+            aria-label="Replace artwork"
+            title="Replace artwork"
+            id="replace"
+          ></button>
+        </div>
+        <section id="transform">
+          <h2 data-i="crop">Transform</h2>
+          <label class="scale" for="scale"
+            >Scale <output id="scaleValue"></output
+          ></label>
+          <input type="range" id="scale" min="50" max="300" value="100" />
+          <div class="coords">
+            <label
+              >X<input
+                type="number"
+                id="x"
+                min="-172"
+                max="172"
+                aria-label="Horizontal offset"
+              />px</label
+            >
+            <label
+              >Y<input
+                type="number"
+                id="y"
+                min="-205"
+                max="205"
+                aria-label="Vertical offset"
+              />px</label
+            >
+          </div>
+        </section>
+        <button id="editFrame" class="border" data-i="image">
+          Replace this frame
+        </button>
+        <button id="remove" hidden data-i="close">Clear artwork</button>
+        <input
+          type="file"
+          id="oneFrame"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        />
+        <div class="spacer"></div>
+        <a
+          class="repo"
+          target="_blank"
+          rel="noopener noreferrer"
+          href="https://github.com/minsaiwaka/N69-Studio"
+          data-i="github"
+          >Source on GitHub<i data-i="external"></i
+        ></a>
+      </aside>
+      <section class="workspace" aria-label="Live preview">
+        <div id="stage">
+          <div class="stagehead">
+            <div class="resolution" data-i="display">172 × 320 px</div>
+            <div class="seg" id="view">
+              <button data-mode="band" aria-pressed="true" data-i="band">
+                Device</button
+              ><button data-mode="screen" aria-pressed="false" data-i="screen">
+                Screen
+              </button>
+            </div>
+            <button
+              id="expand"
+              data-i="expand"
+              aria-label="Expand preview"
+              title="Expand preview"
+            ></button>
+          </div>
+          <div class="watchzone">
+            <div class="watch" id="watch">
+              <div class="strap"></div>
+              <div class="rim">
+                <div class="glass">
+                  <button id="addOnWatch">
+                    <i data-i="plus"></i>Add artwork
+                  </button>
+                  <canvas
+                    id="dial"
+                    width="172"
+                    height="320"
+                    aria-label="Watch face preview. Drag to position artwork."
+                    tabindex="0"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stagefoot">
+            <button
+              class="flat"
+              id="sample"
+              data-i="clock"
+              title="Preview time and battery"
+            >
+              <span id="time"></span>
+            </button>
+            <div class="zoom">
+              <button
+                id="out"
+                data-i="minus"
+                title="Zoom out"
+                aria-label="Zoom out"
+              ></button>
+              <button id="zoom" title="Fit to view">Fit</button>
+              <button
+                id="in"
+                data-i="plus"
+                title="Zoom in"
+                aria-label="Zoom in"
+              ></button>
+            </div>
+          </div>
+        </div>
+        <div class="timeline">
+          <div class="row">
+            <h2>Timeline</h2>
+            <span class="meta" id="frameMeta">8 frames · 4.99 s</span>
+            <div class="spacer"></div>
+            <span class="count" id="counter"></span>
+          </div>
+          <div class="transport">
+            <button
+              id="play"
+              aria-label="Play or pause"
+              title="Play or pause (Space)"
+            ></button>
+            <div id="frames"></div>
+          </div>
+        </div>
+      </section>
+      <aside class="details panel">
+        <div class="heading">
+          <h1>Inspector</h1>
+          <button
+            id="reset"
+            data-i="reset"
+            title="Reset settings"
+            aria-label="Reset settings"
+          ></button>
+        </div>
+        <div class="devicecard">
+          <i data-i="band"></i>
+          <div>
+            <b>Redmi Smart Band 3</b><small id="state">Disconnected</small>
+          </div>
+          <button id="connect" class="border">Connect</button>
+        </div>
+        <section>
+          <h2 data-i="type">Clock style</h2>
+          <div id="fonts"></div>
+          <div class="row digitTools">
+            <button id="useDigits" hidden>Custom</button>
+            <button id="getDigits" title="Export 278 × 40 PNG digit strip">
+              Save digits
+            </button>
+            <button id="setDigits" title="Import 278 × 40 PNG digit strip">
+              Import digits
+            </button>
+            <input id="digitsFile" type="file" accept="image/png" hidden />
+          </div>
+          <div class="color-head">
+            Text color
+            <label class="hex"
+              ><input
+                id="hex"
+                aria-label="Text color hex code"
+                maxlength="7"
+                spellcheck="false"
+            /></label>
+          </div>
+          <div id="colors">
+            <label id="custom" title="Custom color"
+              ><input type="color" id="ink" aria-label="Custom color"
+            /></label>
+          </div>
+          <label class="setting"
+            >Blinking colon<input id="blink" type="checkbox" role="switch"
+          /></label>
+        </section>
+        <section>
+          <h2 data-i="layers">Details</h2>
+          <label class="setting"
+            >Date &amp; weekday<input id="date" type="checkbox" role="switch"
+          /></label>
+          <label class="setting"
+            >Battery bars<input id="battery" type="checkbox" role="switch"
+          /></label>
+          <label class="setting"
+            >Bottom label<input
+              id="label"
+              type="text"
+              maxlength="6"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="None"
+          /></label>
+        </section>
+      </aside>
+    </main>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="heading">
+        <h1 id="title"></h1>
+        <button data-i="close" id="close" aria-label="Close"></button>
+      </div>
+      <div id="bandBox" hidden>
+        <button id="bandAdd" class="border" data-i="plus" hidden>
+          Add your artwork first
+        </button>
+        <div id="bandSummary">
+          <canvas width="172" height="320" id="mini"></canvas>
+          <div>
+            <b>Redmi Smart Band 3</b>
+            <p>172 × 320 px · 8 frames<br />M2434B1 · Firmware 1.3.150</p>
+          </div>
+        </div>
+        <div id="pairBox">
+          <p id="instructions">
+            Disconnect your phone from the band. Keep the original pairing.
+          </p>
+          <label for="key">Band auth key</label>
+          <div class="keyrow">
+            <input
+              type="password"
+              id="key"
+              maxlength="64"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="32 hex characters"
+            /><button
+              id="keyFile"
+              title="Load local auth JSON"
+              aria-label="Load local auth JSON"
+              data-i="folder"
+              class="border"
+            ></button>
+          </div>
+          <input
+            type="file"
+            id="credentials"
+            accept=".json,application/json"
+            hidden
+          />
+          <p id="localNote">Used for this Bluetooth session only.</p>
+        </div>
+        <div id="confirmBox" hidden>
+          <div class="row" id="linked">
+            <b>Connected</b>
+            <div class="spacer"></div>
+            <button id="disconnect">Disconnect</button>
+          </div>
+          <p class="notice">
+            Experimental watch face. Installation may cause a reboot loop. Keep
+            the band close during transfer.
+          </p>
+          <label id="consent" hidden
+            ><input type="checkbox" id="allowReplace" />Replace the installed
+            face in slot 65. Its current contents will be deleted.</label
+          >
+          <p id="switchNote"></p>
+          <p id="baseNote">
+            The neutral dial65 base will be fetched from GitHub.
+            <button id="bandBase">Choose a local file</button>
+          </p>
+        </div>
+        <progress id="progress" value="0" max="100" hidden></progress>
+        <p id="bandStatus" role="status"></p>
+        <button id="bandAction" class="main" data-i="bluetooth">
+          Connect band
+        </button>
+        <button id="restore" hidden>Switch to a built-in face</button>
+      </div>
+      <div id="exportBox" hidden>
+        <div class="choices">
+          <button id="bin" data-i="band">Watch face<span>BIN</span></button
+          ><button id="png" data-i="image">Current frame<span>PNG</span></button
+          ><button id="sheet" data-i="strip">
+            Frame strip<span>PNG × 8</span>
+          </button>
+        </div>
+        <div id="base">
+          <h3>Native base</h3>
+          <p>
+            Use the
+            <a
+              href="https://github.com/bernardmotoni/n69face-editor/tree/1720913737c6fe488df0bed163c85ed69ef1cf6c/bases"
+              target="_blank"
+              rel="noreferrer"
+              >neutral dial65 base</a
+            >
+            from GitHub or choose a local copy. Your images stay on this device.
+          </p>
+          <button id="choose" class="border" data-i="folder">
+            Choose local base</button
+          ><input type="file" id="localBase" hidden accept=".bin" />
+        </div>
+        <p id="status" role="status"></p>
+        <p class="notice">
+          Experimental · M2434B1 with firmware 1.3.150 only. An incompatible
+          face may cause a reboot loop.
+        </p>
+        <button id="build" class="main" data-i="download">
+          Get base &amp; export BIN
+        </button>
+      </div>
+      <div id="sampleBox" hidden>
+        <label class="setting"
+          >Live clock<input id="live" type="checkbox" role="switch"
+        /></label>
+        <label class="setting"
+          >Date and time<input type="datetime-local" id="moment"
+        /></label>
+        <label class="scale" for="level"
+          >Battery <output id="percent"></output></label
+        ><input type="range" min="0" max="100" value="80" id="level" />
+        <p>
+          These values are for preview only. The band uses its own clock and
+          battery. The bottom label is fixed text.
+        </p>
+      </div>
+      <div id="helpBox" hidden>
+        <h3>Artwork</h3>
+        <p>
+          Drop a photo, a short video, a GIF, or up to eight images in filename
+          order. The editor samples eight frames. Select a frame to replace it
+          individually. Drag the artwork on the watch to position it.
+        </p>
+        <h3>Custom digits</h3>
+        <p>
+          Save the digit strip, edit it on a transparent background and import
+          the PNG. Use ten 26 × 40 cells for 0–9 and one 18 × 40 cell for the
+          colon. The editor uses the alpha mask and your chosen text color.
+        </p>
+        <h3>Shortcuts</h3>
+        <p>
+          Space plays or pauses. Arrow keys step through frames. Ctrl / ⌘ + Z
+          undoes a change. Ctrl / ⌘ + S saves an editable project with its
+          images.
+        </p>
+        <h3>On the band</h3>
+        <p>
+          Choose Upload to band, enter your own pairing key, and connect over
+          Bluetooth. Only Redmi Smart Band 3 (M2434B1), firmware 1.3.150 is
+          targeted.
+        </p>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="layout.js"></script>
+    <script src="native.js"></script>
+    <script src="dial.js"></script>
+    <script src="wire-lib.js"></script>
+    <script src="band.js"></script>
+    <script src="app.js"></script>
+    <script src="upload.js"></script>
+  </body>
+</html>
